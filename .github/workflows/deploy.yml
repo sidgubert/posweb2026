@@ -1,5 +1,6 @@
 name: Deploy MyAPP
 run-name: ${{ github.actor }} is deploying MyAPP 🚀
+
 on:
   push:
     branches:
@@ -13,26 +14,40 @@ jobs:
       - name: Check out repository code
         uses: actions/checkout@v4
 
-      - name: Config BackEnd file
-        run: |
-          sed -i 's/_USER_/${{ secrets.DB_USERNAME }}/g' backend/myapi.py
-          sed -i 's/_PASSWORD_/${{ secrets.DB_PASSWORD }}/g' backend/myapi.py
-          sed -i 's/_HOST_/${{ secrets.DB_HOST }}/g' backend/myapi.py
-          sed -i 's/_DBNAME_/${{ secrets.DB_NAME }}/g' backend/myapi.py
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-      - name: Deploy BackEnd
+      - name: Validate Backend Syntax
+        run: |
+          python -m py_compile backend/myapi.py
+
+      - name: Prepare Backend Environment Configuration
+        run: |
+          cat <<'EOF' > backend/.env
+          DB_USERNAME=${{ secrets.DB_USERNAME }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          DB_HOST=${{ secrets.DB_HOST }}
+          DB_NAME=${{ secrets.DB_NAME }}
+          FLASK_DEBUG=false
+          EOF
+
+      - name: Deploy BackEnd Files
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.KEY }}
-          source: "backend/myapi.py"
+          source: "backend/myapi.py,backend/requirements.txt,backend/.env"
           target: "/home/ubuntu/myapp/"
           strip_components: 1
 
-      - name: Config FrontEnd file
+      - name: Configure FrontEnd
         run: |
-          sed -i 's/_API_ADDRESS_/${{ secrets.HOST }}/g' frontend/index.html
+          if [ -n "${{ secrets.HOST }}" ]; then
+            sed -i 's/_API_ADDRESS_/${{ secrets.HOST }}/g' frontend/index.html
+          fi
 
       - name: Deploy FrontEnd
         uses: appleboy/scp-action@v0.1.7
@@ -43,3 +58,18 @@ jobs:
           source: "frontend/index.html"
           target: "/var/www/html/"
           strip_components: 1
+
+      - name: Restart Backend & Reload Nginx
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.KEY }}
+          script: |
+            cd /home/ubuntu/myapp
+            if [ -d "/home/ubuntu/myapp/venv" ]; then
+              /home/ubuntu/myapp/venv/bin/pip install -r requirements.txt
+            fi
+            sudo systemctl daemon-reload
+            sudo systemctl restart myapp
+            sudo systemctl reload nginx

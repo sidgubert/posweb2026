@@ -1,13 +1,15 @@
-CREATE DATABASE myapp;
+CREATE DATABASE IF NOT EXISTS myapp;
 
 USE myapp;
 
-CREATE TABLE People (
+CREATE TABLE IF NOT EXISTS People (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100),
-    age INT,
-    cell_phone VARCHAR(15)
-);
+    name VARCHAR(100) NOT NULL,
+    age INT NOT NULL,
+    cell_phone VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO People (name, age, cell_phone) VALUES
-('John', 30, '111-111-1111');
+('John Doe', 30, '111-111-1111');

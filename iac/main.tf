@@ -15,13 +15,13 @@ data "aws_ami" "ubuntu" {
 }
 
 resource "aws_instance" "web" {
-  ami           = data.aws_ami.ubuntu.id
-  instance_type = "t3.micro"
-  key_name = "posweb-myapp-2026"
-  security_groups = ["posweb_myapp_2026"]
-  user_data = base64encode(data.template_file.user_data.rendered)
+  ami                    = data.aws_ami.ubuntu.id
+  instance_type          = var.instance_type
+  key_name               = var.key_name
+  vpc_security_group_ids = [aws_security_group.posweb_myapp_2026_sg.id]
+  user_data              = base64encode(local.user_data_rendered)
 
   tags = {
-    Name = "HelloWorld2"
+    Name = "posweb-myapp-web"
   }
 }
