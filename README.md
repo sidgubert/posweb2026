@@ -8,11 +8,11 @@ Projeto de aplicação web em 3 camadas com infraestrutura como código (IaC) na
 
 ```mermaid
 flowchart TD
-    Client[Navegador / Cliente Web] -->|HTTP /:80| Nginx[Nginx Reverse Proxy]
-    Nginx -->|/ (HTML estático)| Static[/var/www/html/index.html]
-    Nginx -->|/api/* (Reverse Proxy)| Gunicorn[Gunicorn / Systemd myapp.service :5000]
-    Gunicorn --> Flask[Flask REST API - myapi.py]
-    Flask -->|TCP :3306 (VPC Restrita)| RDS[(AWS RDS MySQL 8.0)]
+    Client["Navegador / Cliente Web"] -->|"HTTP :80"| Nginx["Nginx Reverse Proxy"]
+    Nginx -->|"Rota / (HTML estático)"| Static["/var/www/html/index.html"]
+    Nginx -->|"Proxy /api/*"| Gunicorn["Gunicorn / Systemd :5000"]
+    Gunicorn --> Flask["Flask REST API"]
+    Flask -->|"TCP :3306 (VPC Privada)"| RDS[("AWS RDS MySQL 8.0")]
 ```
 
 ### Principais Componentes
